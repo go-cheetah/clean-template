@@ -1,0 +1,82 @@
+# {{ .Title }}
+
+模块化单体 Go 服务，模块内采用简洁功能分层（`api / application / core / infra`）。
+
+## 快速开始
+
+```bash
+go mod tidy
+make run          # 默认使用 SQLite，端口 9000
+```
+
+验证服务：
+
+```bash
+curl http://localhost:9000/health
+```
+
+Swagger 文档：`http://localhost:9000/swagger/index.html`（首次需要 `make generate`）。
+
+## 常用命令
+
+| 命令 | 说明 |
+|------|------|
+| `make fmt` | 格式化代码 |
+| `make lint` | golangci-lint 静态检查 |
+| `make test` | 单元测试 |
+| `make verify` | 验收：fmt 检查 + vet + lint + 测试 + 分层检查 |
+| `make generate` | 生成 Swagger 文档（swag） |
+| `make build` / `make run` | 构建 / 本地运行 |
+| `make docker-build` / `make docker-run` | Docker 构建 / 运行 |
+
+## 目录结构
+
+```text
+.
+├── cmd/app                     # 入口：main.go -> app/server.go -> app/options
+├── config/config.yaml          # 默认配置
+├── docs                        # Swagger 文档、ADR 与架构说明
+├── internal
+│   ├── app                     # 应用组合根：创建模块、注入依赖、注册迁移与路由
+│   ├── config                  # 配置结构体
+│   ├── module                  # 业务模块（user / audit 为示例）
+│   │   └── <module>
+│   │       ├── api             # handler、DTO、路由、错误码
+│   │       ├── application     # 用例编排与所需接口
+│   │       ├── core            # 稳定数据结构、通用规则、仓储接口
+│   │       ├── infra           # 数据库与外部服务适配
+│   │       ├── contract        # 按需提供的最小跨模块契约
+│   │       ├── mock            # 测试替身
+│   │       └── module.go       # 模块内部装配及对外入口
+│   └── pkg                     # 内部公共包：migration、response
+├── pkg                         # 外部可复用包：cors、database、generator、log
+└── scripts/check-layers.sh     # 分层依赖检查（make verify 调用）
+```
+
+依赖方向：`api -> application -> core`；`infra -> application/core`；跨模块 `consumer/infra -> provider/contract`。详见 `docs/adr/0001-architecture.md`、`docs/design.md` 与 `AGENTS.md`。
+
+## 配置说明
+
+`config/config.yaml` 主要配置项：
+
+- `server`：`bind` / `port` / `mode`（debug、release、test）与 CORS 白名单
+- `db`：`type`（`sqlite` 或 `mysql`）；SQLite 配置 `path`；MySQL 配置连接信息
+- `log`：日志文件路径、轮转大小、备份数、级别
+
+## 扩展点
+
+- **新增业务模块**：参考 `internal/module/user` 建立 `api/application/core/infra`，在 `module.go` 收口构造，并在 `internal/app` 完成装配与迁移注册。
+- **跨模块调用**：只在提供方创建最小 `contract`，消费方通过自己的 `infra` adapter 做模型与错误转换（参考 `audit/infra/user_adapter.go`）。
+- **切换 MySQL**：修改 `config.yaml` 的 `db.type` 为 `mysql` 并填写连接信息。
+- **接口文档**：handler 上的 swag 注解修改后执行 `make generate`。
+
+## 常见问题
+
+- **`make verify` 提示未格式化或分层违规**：按提示执行 `make fmt` 或检查 `AGENTS.md` 的依赖方向。
+- **`make lint` 提示未安装 golangci-lint**：按提示执行 `go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8`。
+- **首次构建失败**：先执行 `go mod tidy` 生成 `go.sum`。
+- **Swagger 页面为空**：执行 `make generate` 后重启服务。
+
+## 依赖说明
+
+模板自带 Gin、GORM（MySQL/SQLite）、Cobra、Viper、Zap + Lumberjack、Sonyflake、swaggo 全家桶。新增依赖请在 PR 中说明理由。

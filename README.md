@@ -157,3 +157,11 @@ internal/module/server/
 这样项目级按模块导航，模块内按职责治理，迁移成本会比较低。
 
 更完整的架构使用规则见 [`AGENTS.md`](AGENTS.md)。
+
+## 模板维护说明
+
+- 本仓库是 cheetah 的 `clean` 模板源；`cheetah create clean -n <project>` 生成项目。
+- `*.tmpl` 在生成时渲染（变量 `{{ .Title }}` = 项目名/模块名）并去掉后缀；其他文件原样复制。
+- `README.md.tmpl` 渲染后是生成项目的 README（生成时覆盖本仓库 README 的复制副本）；`AGENTS.md` 保持 <= 40 行。
+- 规范优先落到 Makefile（`fmt`/`lint`/`test`/`verify`/`generate`）、`.golangci.yml`、CI 与 `scripts/check-layers.sh`。
+- `docs/docs.go.tmpl` 是 Swagger stub，保证生成项目未跑 `make generate` 也能编译；`skills/` 下存量 skill 为按需触发，不新增长流程 skill。
