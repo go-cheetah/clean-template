@@ -35,7 +35,11 @@ Swagger 文档：`http://localhost:9000/swagger/index.html`（首次需要 `make
 .
 ├── cmd/app                     # 入口：main.go -> app/server.go -> app/options
 ├── config/config.yaml          # 默认配置
-├── docs                        # Swagger 文档、ADR 与架构说明
+├── docs                        # 文档索引、架构说明、ADR 与需求三件套
+│   ├── README.md               # 文档索引
+│   ├── design.md               # 架构定位与 contract 用法
+│   ├── adr/                    # 架构决策记录
+│   └── specs/_template/        # 新需求三件套样板（01-spec / 02-tasks / 03-verify）
 ├── internal
 │   ├── app                     # 应用组合根：创建模块、注入依赖、注册迁移与路由
 │   ├── config                  # 配置结构体
@@ -54,6 +58,8 @@ Swagger 文档：`http://localhost:9000/swagger/index.html`（首次需要 `make
 ```
 
 依赖方向：`api -> application -> core`；`infra -> application/core`；跨模块 `consumer/infra -> provider/contract`。详见 `docs/adr/0001-architecture.md`、`docs/design.md` 与 `AGENTS.md`。
+
+新需求从 `docs/specs/_template/` 复制一份到 `docs/specs/<需求名>/`，按 `01-spec.md`、`02-tasks.md`、`03-verify.md` 留痕；用法见 `docs/README.md`。
 
 ## 配置说明
 
